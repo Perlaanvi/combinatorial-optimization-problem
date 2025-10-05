@@ -1,0 +1,5 @@
+# minimal requirements
+flask
+
+# Optional: for experiments
+numpy

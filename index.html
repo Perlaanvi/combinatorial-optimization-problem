@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Knapsack: Greedy vs DP — Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+  <div class="container">
+    <h1>0/1 Knapsack — Greedy, Dynamic Programming, Branch &amp; Bound</h1>
+
+    <!-- Input Section -->
+    <section class="input">
+      <form action="{{ url_for('solve') }}" method="post" enctype="multipart/form-data">
+        <label>Capacity (integer):
+          <input type="number" name="capacity" min="1" required value="{{ result.capacity if result else 10 }}">
+        </label>
+
+        <p>Upload a JSON file of items (or paste JSON below). Each item: {"name": "...", "weight": W, "value": V}</p>
+        <input type="file" name="items_file" accept=".json">
+
+        <p>Or paste JSON array of items (optional):</p>
+        <textarea name="json_items" rows="6" placeholder='[{"name":"A","weight":3,"value":4}, ...]'></textarea>
+
+        <p>Or use sample items (below) and run directly.</p>
+
+        <button type="submit">Run & Compare</button>
+      </form>
+    </section>
+
+    <!-- Sample Items Section -->
+    {% if sample_items %}
+    <section class="sample">
+      <h2>Sample items</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Weight</th><th>Value</th></tr></thead>
+        <tbody>
+          {% for it in sample_items %}
+            <tr><td>{{ it.name }}</td><td>{{ it.weight }}</td><td>{{ it.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <!-- Results Section -->
+    {% if result %}
+    <section class="results">
+      <h2>Results (capacity = {{ result.capacity }}, items = {{ result.items_count }})</h2>
+
+      <div class="cards">
+        <!-- Greedy Results -->
+        <div class="card">
+          <h3>Greedy heuristic</h3>
+          <p><strong>Total value:</strong> {{ result.greedy.value }} <strong>Total weight:</strong> {{ result.greedy.weight }}</p>
+          <p><strong>Time:</strong> {{ result.greedy.time_ms }} ms</p>
+          <h4>Selected items</h4>
+          <ul>
+            {% for it in result.greedy.selected %}
+              <li>{{ it.name }} — w:{{ it.weight }}, v:{{ it.value }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Dynamic Programming Results -->
+        <div class="card">
+          <h3>Dynamic Programming (exact)</h3>
+          <p><strong>Total value:</strong> {{ result.dp.value }} <strong>Total weight:</strong> {{ result.dp.weight }}</p>
+          <p><strong>Time:</strong> {{ result.dp.time_ms }} ms</p>
+          <h4>Selected items</h4>
+          <ul>
+            {% for it in result.dp.selected %}
+              <li>{{ it.name }} — w:{{ it.weight }}, v:{{ it.value }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        
+        <!-- Branch & Bound Results -->
+        <div class="card">
+          <h3>Branch &amp; Bound (pruned exact)</h3>
+          <p><strong>Total value:</strong> {{ result.bnb.value }} <strong>Total weight:</strong> {{ result.bnb.weight }}</p>
+          <p><strong>Time:</strong> {{ result.bnb.time_ms }} ms</p>
+          <h4>Selected items</h4>
+          <ul>
+            {% if result.bnb.selected %}
+              {% for it in result.bnb.selected %}
+                <li>{{ it.name }} — w:{{ it.weight }}, v:{{ it.value }}</li>
+              {% endfor %}
+            {% else %}
+              <li class="muted">No solution returned or solver skipped (see logs)</li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+
+      <!-- Visualization: comparison chart -->
+      <div style="margin-top:18px;">
+        <h4>Comparison chart</h4>
+        <canvas id="resultsChart" height="140"></canvas>
+      </div>
+
+      <!-- Analysis -->
+      <div class="analysis">
+        <h4>Quick analysis</h4>
+        <p>
+          Greedy is fast and often finds a good solution, but not guaranteed optimal for 0/1 knapsack.
+          DP is optimal but runtime is O(n * capacity). For large capacity values DP could be slower.
+        </p>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer>
+      <p>Made for demonstration — compare strategies and experiment with datasets.</p>
+    </footer>
+  </div>
+  {% if result %}
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (function(){
+      const labels = ['Greedy','DP','Branch & Bound'];
+      const values = [
+        {{ result.greedy.value }},
+        {{ result.dp.value }},
+        {{ result.bnb.value if result.bnb.value else 0 }}
+      ];
+      const times = [
+        {{ result.greedy.time_ms }},
+        {{ result.dp.time_ms }},
+        {{ result.bnb.time_ms if result.bnb.time_ms else 0 }}
+      ];
+      const ctx = document.getElementById('resultsChart').getContext('2d');
+      new Chart(ctx, {
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Total value',
+              data: values,
+              backgroundColor: ['#7c3aed','#06b6d4','#fb7185'],
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Time (ms)',
+              data: times,
+              borderColor: '#111827',
+              backgroundColor: '#111827',
+              fill: false,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Value' } },
+            y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Time (ms)' } }
+          }
+        }
+      });
+    })();
+  </script>
+  {% endif %}
+</body>
+</html>
+<p style="font-size:14px; color:gray;">
+This framework demonstrates how different strategies can be applied to the same problem. 
+Currently, we compare <b>Greedy heuristic</b> (fast, approximate) vs <b>Dynamic Programming</b> (exact, optimal). 
+It can be extended to other methods like Backtracking, Divide & Conquer, and Branch & Bound.
+</p>
+
